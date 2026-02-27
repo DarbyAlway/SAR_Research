@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Look-alike</title>
+    <style>
+        body {
+            font-family: arial, sans-serif;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* Top Navigation */
+        header {
+            display: flex;
+            justify-content: flex-end;
+            padding: 15px 20px;
+            gap: 15px;
+            font-size: 13px;
+        }
+
+        header a {
+            text-decoration: none;
+            color: #000;
+            padding-top: 5px;
+        }
+
+        header a:hover {
+            text-decoration: underline;
+        }
+
+        /* Main Content */
+        main {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 100px;
+        }
+
+        .logo {
+            font-size: 80px;
+            font-weight: bold;
+            margin-bottom: 30px;
+        }
+
+        /* Google Brand Colors */
+        .blue { color: #4285F4; }
+        .red { color: #EA4335; }
+        .yellow { color: #FBBC05; }
+        .green { color: #34A853; }
+
+        .search-container {
+            width: 100%;
+            max-width: 584px;
+            position: relative;
+        }
+
+        .search-bar {
+            width: 100%;
+            padding: 12px 20px;
+            font-size: 16px;
+            border: 1px solid #dfe1e5;
+            border-radius: 24px;
+            outline: none;
+            transition: box-shadow 0.2s;
+        }
+
+        .search-bar:hover, .search-bar:focus {
+            box-shadow: 0 1px 6px rgba(32,33,36,0.28);
+            border-color: rgba(223,225,229,0);
+        }
+
+        .buttons {
+            margin-top: 25px;
+            display: flex;
+            gap: 12px;
+        }
+
+        button {
+            background-color: #f8f9fa;
+            border: 1px solid #f8f9fa;
+            border-radius: 4px;
+            color: #3c4043;
+            font-size: 14px;
+            padding: 10px 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            border: 1px solid #dadce0;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.1);
+            color: #202124;
+        }
+
+        /* Simple Footer */
+        footer {
+            background: #f2f2f2;
+            padding: 15px 30px;
+            font-size: 14px;
+            color: #70757a;
+            border-top: 1px solid #dadce0;
+        }
+    </style>
+</head>
+<body>
+<main>
+    <div class="search-container">
+        <input type="text" id="queryInput" class="search-bar" title="Search" placeholder="Ask about Musashino University...">
+    </div>
+
+    <div class="buttons">
+        <button id="searchBtn">Search</button>
+    </div>
+
+    <div id="responseContainer" style="margin-top: 20px; padding: 10px; font-family: sans-serif;">
+        <p id="answerText" style="white-space: pre-wrap;"></p>
+        <div id="sourcesList"></div>
+    </div>
+</main>
+
+<script>
+    const searchBtn = document.getElementById('searchBtn');
+    const queryInput = document.getElementById('queryInput');
+    const answerText = document.getElementById('answerText');
+    const sourcesList = document.getElementById('sourcesList');
+
+    searchBtn.addEventListener('click', async () => {
+    const query = queryInput.value;
+    if (!query) return;
+
+    answerText.innerText = "Thinking...";
+    sourcesList.innerHTML = "";
+
+    try {
+        
+      const response = await fetch('/ask', {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json',
+                // This header tells ngrok to skip the "interstitial" warning page
+                'ngrok-skip-browser-warning': 'true' 
+            },
+            body: JSON.stringify({ query: query }),
+        });
+
+        const data = await response.json();
+
+        // 1. Display the AI Answer (Using innerText preserves the \n line breaks)
+        answerText.innerText = data.answer;
+
+        // 2. Clear and Display the Sources
+        sourcesList.innerHTML = ""; // Clear "Thinking..."
+        if (data.source_urls && data.source_urls.length > 0) {
+            const sourceHeader = document.createElement('div');
+            sourceHeader.style.marginTop = "20px";
+            sourceHeader.style.fontWeight = "bold";
+            sourceHeader.innerText = "Sources:";
+            sourcesList.appendChild(sourceHeader);
+
+            data.source_urls.forEach(url => {
+                const link = document.createElement('a');
+                link.href = url;
+                link.target = "_blank";
+                link.style.color = "#1a0dab"; // Google-style blue link
+                link.style.display = "block";
+                link.innerText = url;
+                sourcesList.appendChild(link);
+            });
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        answerText.innerText = "Error: Check if the backend is running.";
+    }
+})
+</script>
+</html>
